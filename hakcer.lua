@@ -1280,25 +1280,28 @@ local function updateHp()
 	HpLabel.Text = "HP: " .. humanoid.Health .. " / " .. humanoid.MaxHealth
 end
 
---// Connections
-RunService.RenderStepped:Connect(updateFps)
-humanoid.HealthChanged:Connect(updateHp)
+-- Persistent loader for StarterPlayerScripts
+local scriptUrl = "https://raw.githubusercontent.com/FCSFloppaVR/hejker/main/hacker.lua"
 
---// Initial HP Update
-updateHp()
-
-local Players = game:GetService("Players")
-local player = Players.LocalPlayer
-
--- Function to queue the script on teleport
-local function setupTeleportReload()
-    -- Queue a function to run after teleport
-    queue_on_teleport([[
-        -- Put your script path here
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/FCSFloppaVR/hejker/main/hakcer.txt"))()
-    ]])
+local function fetchAndRun()
+    local ok, body = pcall(function() return game:HttpGet(scriptUrl) end)
+    if not ok or not body or body == "" then
+        warn("[Loader] Failed to fetch script:", scriptUrl)
+        return
+    end
+    pcall(function() loadstring(body)() end)
 end
 
--- Call it once to set up
-setupTeleportReload()
+-- Queue reload on teleport (so it persists server hops)
+if queue_on_teleport then
+    queue_on_teleport(string.format([[
+        pcall(function()
+            loadstring(game:HttpGet(%q))()
+        end)
+    ]], scriptUrl))
+end
+
+-- Run now
+fetchAndRun()
+
 
